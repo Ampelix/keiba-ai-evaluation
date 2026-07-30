@@ -201,7 +201,7 @@ def maybe_create_engine() -> object | None:
                 database_url = line.split("=", 1)[1].strip().strip('"').strip("'")
                 break
     if database_url is None:
-        database_url = "postgresql+psycopg2://keiba:keiba_password@localhost:5432/keiba"
+        return None
     try:
         return create_engine(database_url)
     except Exception:  # noqa: BLE001

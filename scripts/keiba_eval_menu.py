@@ -20,6 +20,7 @@ MENU = {
     "3": "JV-Link正規化DBから正式評価を実行する（時間がかかります）",
     "4": "中断した実DB評価を再開する",
     "5": "保存済みprediction JSONを監査する",
+    "6": "正規化DBから週末ビューを生成する",
     "q": "終了する",
 }
 
@@ -31,6 +32,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--realdata-config", default=REALDATA_CONFIG)
     parser.add_argument("--output-root", default=REALDATA_OUTPUT)
     parser.add_argument("--prediction-json", help="Required for --action 5.")
+    parser.add_argument("--weekend-date", help="Target date for --action 6 (YYYY-MM-DD).")
+    parser.add_argument("--psql-url", help="PostgreSQL URL for --action 6.")
+    parser.add_argument("--skip-win5", action="store_true", help="Skip the optional WIN5 view for --action 6.")
     parser.add_argument("--yes", action="store_true", help="Skip confirmation for real-data evaluation.")
     return parser.parse_args()
 
@@ -90,6 +94,20 @@ def run_action(action: str, args: argparse.Namespace) -> int:
     if action == "5":
         prediction_json = args.prediction_json or input("prediction JSON のパス: ").strip()
         return audit_prediction(prediction_json)
+    if action == "6":
+        date = args.weekend_date or input("対象日 (YYYY-MM-DD): ").strip()
+        if not date:
+            print("対象日が未指定です。")
+            return 2
+        if not confirm("正規化DBから週末ビューを生成します。成果物を生成してよいですか？", args.yes):
+            print("キャンセルしました。")
+            return 0
+        command = [sys.executable, "scripts/run_public_weekend_view.py", "--date", date, "--yes"]
+        if args.psql_url:
+            command.extend(["--psql-url", args.psql_url])
+        if args.skip_win5:
+            command.append("--skip-win5")
+        return run(command)
     return 0
 
 

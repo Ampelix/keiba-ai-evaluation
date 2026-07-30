@@ -137,6 +137,35 @@ artifacts/reproducible_realdata_evaluation_2022_2025/
 .venv/bin/python scripts/keiba_eval_menu.py
 ```
 
+## 週末ビュー（正規化DBからの完全生成）
+
+対象日のレース・出走馬・馬番枠番・過去成績などを、利用者自身がJV-Link等から
+正規化DBへ投入済みであれば、以下の一つのコマンドで週末ビュー一式を生成できます。
+外部サイトの取得・スクレイピングはこの公開コマンドでは行いません。
+
+```bash
+.venv/bin/python scripts/run_public_weekend_view.py --date 2026-06-14
+```
+
+生成前に確認を省略する場合は `--yes` を付けます。DB接続先は `PSQL_URL` または
+`DATABASE_URL`（`.env` も可）で指定し、必要なら `--psql-url` で明示します。
+
+```bash
+.venv/bin/python scripts/run_public_weekend_view.py --date 2026-06-14 --yes
+```
+
+順位・アクション層・買い目候補・旧診断・レース分類・HTMLダッシュボードに加え、
+条件を満たす5レースがある日はWIN5ビューも生成します。WIN5を作らない場合は
+`--skip-win5` を指定してください。主な出力は次の通りです。
+
+- `reports/weekend/weekend_race_dashboard_<date>_<date>.html`
+- `outputs/weekend/current_day_generation_manifest_<YYYYMMDD>.json`
+- `outputs/reasoning/win5_view_<YYYYMMDD>.html`（WIN5ありの場合）
+
+既存成果物だけを検証するには、同じコマンドに `--validate-only` を追加します。
+DBスキーマや投入データの準備は公開範囲に含めず、実データ・認証情報・取得元の
+利用条件は利用者が管理してください。
+
 ## 参考: この環境でのDB起点評価例
 
 2022〜2025年を4-fold walk-forwardで評価したローカル実行例では、24,016レース・
