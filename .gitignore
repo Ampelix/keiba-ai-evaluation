@@ -7,7 +7,7 @@ __pycache__/
 .env.*
 .env.backup*
 backups/
-data/
+/data/
 oaks2026_*
 parse_check.txt
 test_entries.csv
@@ -15,7 +15,7 @@ reports/
 outputs/
 artifacts/
 dist/
-experiments/
+/experiments/
 input/
 home/
 chappy_*/
