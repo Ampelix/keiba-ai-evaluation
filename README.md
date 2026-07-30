@@ -131,6 +131,12 @@ artifacts/reproducible_realdata_evaluation_2022_2025/
 
 実行目的ごとの入口は [コマンドガイド](docs/command_guide.md) にまとめています。
 
+番号選択式の簡易メニューも使えます。
+
+```bash
+.venv/bin/python scripts/keiba_eval_menu.py
+```
+
 ## 参考: この環境でのDB起点評価例
 
 2022〜2025年を4-fold walk-forwardで評価したローカル実行例では、24,016レース・
