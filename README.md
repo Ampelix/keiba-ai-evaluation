@@ -1,38 +1,65 @@
 # keiba-ai-evaluation
 
-This is the publishable evaluation environment extracted from the private
-`keiba-db` research workspace. It contains the reproducible `keiba_ai`
-evaluation package, data contract, synthetic demo, tests, and a PostgreSQL
-adapter for a locally licensed JV-Link-normalized database.
+競馬分析基盤 `keiba-db` から切り出した、公開可能な評価・監査環境です。
+実データや学習済みモデルを配布するのではなく、利用者が適法に保持する
+JV-Link 正規化 PostgreSQL から、学習入力・walk-forward 評価・監査レポートを
+再生成できることを目的にしています。
 
-## Scope
+## できること
 
-- Rebuild evaluation inputs from PostgreSQL rather than committing data files.
-- Enforce `available_at <= as_of` and explicit market/no-market feature
-  separation.
-- Run walk-forward out-of-fold evaluation, calibration, slice, scenario,
-  ablation, and strict leakage audits.
-- Produce JSON, CSV, Markdown, and HTML reports under a local artifact path.
+- `available_at <= as_of` を強制し、未来情報の混入を防ぐ
+- 市場特徴を `FeatureManifest` で明示管理し、market / no-market 経路を分離する
+- 複数の専門家モデルを OOF 予測で統合し、race-wise softmax と校正を評価する
+- calibration、slice、scenario、ablation、strict leakage audit をまとめて出力する
+- JSON / CSV / Markdown / HTML のローカル評価ダッシュボードを生成する
+- 実データなしでも、合成データによる end-to-end デモを実行する
 
-This repository does **not** provide JV-Link data, credentials, trained model
-bundles, odds snapshots, operational betting recommendations, or historical
-experiment artifacts.
+確率を決めるのは統合モデルだけです。説明、反証、外部ドキュメント類推は
+既存の結果を報告・検査する補助層であり、勝率を変更しません。
 
-## Quick start: synthetic demonstration
+## 含まれるもの / 含まれないもの
+
+| 含まれるもの | 含まれないもの |
+| --- | --- |
+| 評価コード、データ契約、PostgreSQL adapter、テスト、設定、設計文書 | JV-Link実データ、DB接続情報、`.env` |
+| DB起点の再現評価ランナー | 学習済みbundle、オッズスナップショット、巨大な中間CSV/Parquet |
+| 合成デモとHTMLレポート生成 | 投票自動化、利益保証、運用上の買い目指示 |
+
+## 最短デモ（DB不要）
+
+Python 3.11以降を用意して実行します。
 
 ```bash
 python -m venv .venv
 .venv/bin/pip install -U pip
 .venv/bin/pip install -e '.[dev]'
+
 .venv/bin/keiba-ai demo --config-path configs/demo.yaml
 .venv/bin/keiba-ai evaluate-run --config-path configs/demo.yaml
 ```
 
-## Rebuild from a local JV-Link database
+生成されたJSON / HTMLレポートは、設定の `artifact_dir` 配下に保存されます。
+このデモはソフトウェアの動作確認用であり、実運用の精度証明ではありません。
 
-The database must be locally available and legally populated by the operator.
-Set `DATABASE_URL` in an untracked `.env` file. The runner creates all derived
-inputs and reports below its output root.
+## JV-Link正規化DBからの再現評価
+
+前提は、利用者自身が適法に取得・保持するJV-Linkデータを、ローカルPostgreSQLへ
+正規化済みであることです。少なくとも次のテーブル/ビューが必要です。
+
+```text
+jv_race_metadata
+jv_race_entries
+v_race_results
+jv_win5_payouts              # official_win5 設定を使う場合
+```
+
+接続情報はGit管理しない `.env` に置きます。
+
+```bash
+DATABASE_URL='postgresql+psycopg2://USER:PASSWORD@localhost:5432/DBNAME'
+```
+
+評価を実行します。
 
 ```bash
 .venv/bin/python scripts/run_reproducible_realdata_evaluation.py \
@@ -40,22 +67,63 @@ inputs and reports below its output root.
   --output-root artifacts/reproducible_realdata_evaluation_2022_2025
 ```
 
-Use `--resume` after an interruption. See
-[`docs/reproducible_realdata_evaluation.md`](docs/reproducible_realdata_evaluation.md)
-for database requirements and generated outputs.
+途中で止まった場合は `--resume` を付けます。完了済みの成果物を検出するため、
+重い backtest をやり直しません。
 
-## Important limitations
+```bash
+.venv/bin/python scripts/run_reproducible_realdata_evaluation.py \
+  --config-path configs/realdata_full_all_races_2022_2025.yaml \
+  --output-root artifacts/reproducible_realdata_evaluation_2022_2025 \
+  --resume
+```
 
-- The runner covers the supported `keiba_ai` evaluation path. Legacy `v4`
-  experiment scripts that consume previous artifact directories are excluded.
-- Synthetic output verifies the software pipeline; it is not evidence of
-  real-world predictive performance.
-- The project is for research and audit, not automatic wagering or profit
-  guarantees.
+Review AIを含む追加評価を後から実行する場合は、`--skip-review-ai` を付けずに
+同じコマンドを実行します。
 
-## License
+## 出力と再現性
 
-No license is granted yet. Source is publicly viewable, but reuse,
-redistribution, and commercial use require permission from the copyright
-holder. Add an explicit license before accepting external contributions or
-distributing derivative work.
+```text
+artifacts/reproducible_realdata_evaluation_2022_2025/
+├── normalized/                    # DBから再生成した契約準拠データ
+├── backtest/
+│   ├── evaluation_dashboard.html
+│   ├── backtest_summary.md
+│   ├── oof_predictions.parquet
+│   ├── calibration_bins.*
+│   ├── slice_metrics.*
+│   ├── ablation_results.*
+│   └── strict_audit_*.*
+├── logs/
+└── reproducibility_manifest.json  # 設定hash、Git commit、成果物hash
+```
+
+`reproducibility_manifest.json` は、実行に使った設定ハッシュ、Git commit、
+段階ごとの主要成果物SHA-256を残します。巨大な派生成果物をGitへ置かなくても、
+同じ入力DBとコードから監査可能な形で再生成できます。
+
+## 参考: この環境でのDB起点評価例
+
+2022〜2025年を4-fold walk-forwardで評価したローカル実行例では、24,016レース・
+294,969出走馬予測に対して次を記録しました。
+
+| 指標 | 値 |
+| --- | ---: |
+| Top-1 accuracy | 0.296760 |
+| Top-3 recall | 0.580321 |
+| Winner log loss | 2.176792 |
+| Race-wise Brier | 0.842938 |
+| ECE | 0.007947 |
+
+これは特定のローカルDBスナップショットでの監査値です。データ更新、対象レース、
+市場情報の時点、設定が異なれば再現値も変わります。収益や将来の的中を保証するものではありません。
+
+## 制約とロードマップ
+
+- この公開環境は、DB起点で再現できる正式な `keiba_ai` 評価経路を対象にします。
+- 旧 `v4`〜`v4.19.5` 実験群は過去の `artifacts/` を直接読む箇所が残るため、含めません。
+- 旧実験群は、基底特徴量生成から始まる独立bootstrap DAGへ移行予定です。
+- 詳しい契約と設計は [data contract](docs/data_contract.md)、[architecture](docs/architecture.md)、[evaluation](docs/evaluation.md)、[再現評価手順](docs/reproducible_realdata_evaluation.md) を参照してください。
+
+## ライセンス
+
+現時点ではライセンスを付与していません。ソースは閲覧可能ですが、再利用・再配布・商用利用には著作権者の許可が必要です。外部コントリビューションや派生物の配布を始める前に、MIT等の明示的なライセンスを追加してください。
