@@ -1,0 +1,9 @@
+from __future__ import annotations
+
+from typing import Any
+
+from keiba_intuition.db.repository import IntuitionRepository
+
+
+def add_postmortem(intuition_repo: IntuitionRepository, payload: dict[str, Any]) -> str:
+    return intuition_repo.add_postmortem(payload)

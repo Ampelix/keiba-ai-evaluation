@@ -1,0 +1,32 @@
+project_name: keiba-ai-realdata-full-all-races-2022-2025
+version: 0.1.0
+paths:
+  data_dir: artifacts/keiba_ai/realdata_2025/adapted
+  artifact_dir: artifacts/keiba_ai_realdata_full_all_races_2022_2025
+  report_dir: artifacts/keiba_ai_realdata_full_all_races_2022_2025/reports
+  model_dir: artifacts/keiba_ai_realdata_full_all_races_2022_2025/models
+  bundle_dir: artifacts/keiba_ai_realdata_full_all_races_2022_2025/models/bundles
+simulation:
+  n_simulations: 256
+  random_seed: 42
+audit:
+  calibration_delta_warning_threshold: 0.1
+  role_similarity_min_ess: 1.5
+evaluation:
+  folds:
+    - train_start_year: 2018
+      train_end_year: 2021
+      test_year: 2022
+    - train_start_year: 2018
+      train_end_year: 2022
+      test_year: 2023
+    - train_start_year: 2018
+      train_end_year: 2023
+      test_year: 2024
+    - train_start_year: 2018
+      train_end_year: 2024
+      test_year: 2025
+use_market_in_integrator: true
+active_bundle_id: null
+real_data:
+  target_races_per_year: null

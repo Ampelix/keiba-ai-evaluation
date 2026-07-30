@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>{{ bundle.prediction_id }}</title>
+  <style>
+    body { background: #f5f1ea; color: #1f1c18; font-family: "Hiragino Sans", "Yu Gothic", sans-serif; margin: 0; padding: 24px; line-height: 1.5; }
+    h1, h2, h3 { margin: 0 0 10px; }
+    .panel { background: #fffdf9; border: 1px solid #d8d0c4; border-radius: 12px; padding: 16px; margin-bottom: 18px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .kv { background: #faf6ef; border: 1px solid #d8d0c4; border-radius: 10px; padding: 10px 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+    th, td { border: 1px solid #d8d0c4; padding: 7px 8px; text-align: left; vertical-align: top; }
+    th { background: #efe7d9; }
+    pre, code { background: #f5efe5; border-radius: 6px; }
+    pre { padding: 10px 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+    code { padding: 1px 4px; }
+    details { border: 1px solid #d8d0c4; border-radius: 10px; padding: 10px 12px; margin-top: 12px; background: #fffaf3; }
+    summary { cursor: pointer; font-weight: 700; color: #2f6f63; }
+    .warning { color: #8a5a00; }
+    ul { margin: 8px 0 0 20px; }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <h1>Keiba AI Prediction Report</h1>
+    <div class="grid">
+      <div class="kv"><strong>prediction_id</strong><br>{{ bundle.prediction_id }}</div>
+      <div class="kv"><strong>race_id</strong><br>{{ bundle.race_id }}</div>
+      <div class="kv"><strong>as_of</strong><br>{{ bundle.as_of }}</div>
+      <div class="kv"><strong>bundle_id</strong><br>{{ bundle.bundle_id or "none" }}</div>
+      <div class="kv"><strong>active_probability_variant</strong><br>{{ bundle.active_probability_variant }}</div>
+      <div class="kv"><strong>training_data_max_available_at</strong><br>{{ bundle.training_data_max_available_at or "none" }}</div>
+      <div class="kv"><strong>data_snapshot_hash</strong><br><code>{{ bundle.data_snapshot_hash }}</code></div>
+      <div class="kv"><strong>model_manifest_hash</strong><br><code>{{ bundle.model_manifest_hash or "none" }}</code></div>
+      <div class="kv"><strong>feature_manifest_hash</strong><br><code>{{ bundle.feature_manifest_hash or "none" }}</code></div>
+      <div class="kv"><strong>run_id</strong><br>{{ bundle.run_id or "none" }}</div>
+      <div class="kv"><strong>run_log_path</strong><br>{{ bundle.run_log_path or "none" }}</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Race Decision Summary</h2>
+    <p><code>decision_summary</code></p>
+    <pre>{{ bundle.decision_summary | tojson(indent=2) }}</pre>
+  </div>
+
+  <div class="panel">
+    <h2>Final Probability Table</h2>
+    <table>
+      <tr><th>horse_id</th><th>rank</th><th>active final</th><th>market raw</th><th>market calibrated</th><th>market_calibration_delta</th><th>no-market raw</th><th>no-market calibrated</th><th>no_market_calibration_delta</th><th>warnings</th></tr>
+      {% for row in bundle.final_win_probabilities %}
+      <tr>
+        <td>{{ row.horse_id }}</td>
+        <td>{{ row.rank }}</td>
+        <td>{{ "%.6f"|format(row.probability) }}</td>
+        <td>{{ "%.6f"|format(row.probability_market_raw or 0.0) }}</td>
+        <td>{{ "%.6f"|format(row.probability_market_calibrated or 0.0) }}</td>
+        <td>{{ row.market_calibration_delta }}</td>
+        <td>{{ "%.6f"|format(row.probability_no_market_raw or 0.0) }}</td>
+        <td>{{ "%.6f"|format(row.probability_no_market_calibrated or 0.0) }}</td>
+        <td>{{ row.no_market_calibration_delta }}</td>
+        <td>{{ row.warnings|join(", ") }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="panel">
+    <h2>Horse Decision Cards</h2>
+    <p><code>horse_decision_cards</code></p>
+    {% for card in bundle.horse_decision_cards %}
+    <details>
+      <summary>{{ card.horse_id }} | active={{ "%.4f"|format(card.active_probability) }} | rank={{ card.rank }}</summary>
+      <pre>{{ card | tojson(indent=2) }}</pre>
+    </details>
+    {% endfor %}
+  </div>
+
+  <div class="panel">
+    <h2>Scenario Decision Table</h2>
+    <table>
+      <tr><th>scenario_name</th><th>scenario_probability</th><th>top_horse</th><th>top3_horses</th><th>horses_helped</th><th>horses_hurt</th><th>scenario_marginal_contribution</th><th>break_conditions</th></tr>
+      {% for row in bundle.scenario_decision_table %}
+      <tr>
+        <td>{{ row.scenario_name }}</td>
+        <td>{{ row.scenario_probability }}</td>
+        <td>{{ row.top_horse }}</td>
+        <td>{{ row.top3_horses|join(", ") }}</td>
+        <td>{{ row.horses_helped|join(", ") }}</td>
+        <td>{{ row.horses_hurt|join(", ") }}</td>
+        <td>{{ row.scenario_marginal_contribution }}</td>
+        <td>{{ row.break_conditions|join(", ") }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="panel">
+    <h2>Market Disagreement</h2>
+    <h3>Market vs Fundamental No-Market</h3>
+    <table>
+      <tr><th>horse_id</th><th>market_probability</th><th>no_market_probability</th><th>delta</th><th>ratio</th><th>market_overvalued</th><th>market_undervalued</th><th>confidence</th><th>uncertainty</th><th>warning</th></tr>
+      {% for row in bundle.market_disagreement_table %}
+      <tr>
+        <td>{{ row.horse_id }}</td>
+        <td>{{ row.market_probability }}</td>
+        <td>{{ row.no_market_probability }}</td>
+        <td>{{ row.delta }}</td>
+        <td>{{ row.ratio }}</td>
+        <td>{{ row.market_overvalued }}</td>
+        <td>{{ row.market_undervalued }}</td>
+        <td>{{ row.confidence }}</td>
+        <td>{{ row.uncertainty }}</td>
+        <td>{{ row.warning }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    <h3>Market vs Active</h3>
+    <pre>{{ bundle.market_comparison.market_vs_active | tojson(indent=2) }}</pre>
+  </div>
+
+  <div class="panel">
+    <h2>Uncertainty Summary</h2>
+    <pre>{{ bundle.uncertainty_summary | tojson(indent=2) }}</pre>
+  </div>
+
+  <div class="panel">
+    <h2>No-market Diagnosis Summary</h2>
+    <p><code>no_market_diagnosis_summary</code></p>
+    <pre>{{ bundle.metadata.no_market_diagnosis_summary | tojson(indent=2) }}</pre>
+    <h3>Market-only Gap Summary</h3>
+    <p><code>market_only_gap_summary</code></p>
+    <pre>{{ bundle.metadata.market_only_gap_summary | tojson(indent=2) }}</pre>
+    <h3>No-market Signal Coverage</h3>
+    <p><code>no_market_signal_coverage</code></p>
+    <pre>{{ bundle.metadata.no_market_signal_coverage | tojson(indent=2) }}</pre>
+    <h3>Active vs No-market Summary</h3>
+    <pre>{{ bundle.metadata.active_vs_no_market_summary | tojson(indent=2) }}</pre>
+    <h3>Market-only Information Risk</h3>
+    <pre>{{ bundle.metadata.market_only_information_risk | tojson(indent=2) }}</pre>
+    <h3>Experiment Recommendation Summary</h3>
+    <pre>{{ bundle.metadata.experiment_recommendation_summary | tojson(indent=2) }}</pre>
+    <h3>No-market Improvement Status</h3>
+    <pre>{{ bundle.metadata.no_market_improvement_status | tojson(indent=2) }}</pre>
+    <h3>No-market V2 Status</h3>
+    <pre>{{ bundle.metadata.no_market_v2_status | tojson(indent=2) }}</pre>
+    <h3>No-market V2 Candidate</h3>
+    <pre>{{ bundle.metadata.no_market_v2_candidate | tojson(indent=2) }}</pre>
+    <h3>Market-only Gap Breakdown Summary</h3>
+    <pre>{{ bundle.metadata.market_only_gap_breakdown_summary | tojson(indent=2) }}</pre>
+    <h3>Required Data Additions Summary</h3>
+    <pre>{{ bundle.metadata.required_data_additions_summary | tojson(indent=2) }}</pre>
+    <h3>No-market V3 Status</h3>
+    <pre>{{ bundle.metadata.no_market_v3_status | tojson(indent=2) }}</pre>
+    <h3>No-market V3 Candidate</h3>
+    <pre>{{ bundle.metadata.no_market_v3_candidate | tojson(indent=2) }}</pre>
+    <h3>No-market V3 Summary</h3>
+    <pre>{{ bundle.metadata.no_market_v3_summary | tojson(indent=2) }}</pre>
+    <h3>No-market Confidence</h3>
+    <pre>{{ bundle.metadata.no_market_confidence | tojson(indent=2) }}</pre>
+    <h3>No-market Missing Signal Reasons</h3>
+    <pre>{{ bundle.metadata.no_market_missing_signal_reasons | tojson(indent=2) }}</pre>
+    <h3>All Nonmarket Candidate Bundle</h3>
+    <pre>{{ bundle.metadata.all_nonmarket_candidate_bundle | tojson(indent=2) }}</pre>
+    <h3>Candidate Adoption Check</h3>
+    <pre>{{ bundle.metadata.candidate_adoption_check | tojson(indent=2) }}</pre>
+    <h3>Prediction Trace Links</h3>
+    <pre>{{ bundle.metadata.prediction_trace_links | tojson(indent=2) }}</pre>
+  </div>
+
+  <div class="panel">
+    <h2>Critic Findings</h2>
+    <pre>{{ bundle.critic_findings | tojson(indent=2) }}</pre>
+    <h3>Warnings</h3>
+    <ul>{% for row in bundle.warnings %}<li class="warning">{{ row }}</li>{% endfor %}</ul>
+  </div>
+
+  <div class="panel">
+    <h2>Expert Outputs</h2>
+    {% for expert in bundle.expert_outputs %}
+    <details>
+      <summary>{{ expert.expert_name }} | version={{ expert.expert_version }} | status={{ expert.status }} | trained={{ expert.trained }}</summary>
+      <pre>{{ expert | tojson(indent=2) }}</pre>
+    </details>
+    {% endfor %}
+  </div>
+
+  <div class="panel">
+    <h2>Probability Lineage</h2>
+    <pre>{{ bundle.metadata.probability_lineage | tojson(indent=2) }}</pre>
+  </div>
+
+  <div class="panel">
+    <h2>Consistency Checks</h2>
+    <pre>{{ bundle.consistency_checks | tojson(indent=2) }}</pre>
+  </div>
+
+  <div class="panel">
+    <h2>Run Log / Manifest</h2>
+    <h3>Run Log Summary</h3>
+    <pre>{{ bundle.run_log | tojson(indent=2) }}</pre>
+    <h3>Feature Manifest Summary</h3>
+    <pre>{{ bundle.feature_manifest | tojson(indent=2) }}</pre>
+  </div>
+
+  <div class="panel">
+    <h2>Final Rank Distribution</h2>
+    <pre>{{ bundle.final_rank_distribution | tojson(indent=2) }}</pre>
+    <h3>Scenario Rank Distribution</h3>
+    <pre>{{ bundle.scenario_rank_distribution | tojson(indent=2) }}</pre>
+    <h3>Simulation Rank Distribution</h3>
+    <pre>{{ bundle.simulation_rank_distribution | tojson(indent=2) }}</pre>
+  </div>
+
+  <div class="panel">
+    <h2>Race Archetype</h2>
+    <pre>{{ {"fundamental_race_signature": bundle.metadata.fundamental_race_signature, "market_aware_race_signature": bundle.metadata.market_aware_race_signature, "similar_races": bundle.similar_races} | tojson(indent=2) }}</pre>
+    <h3>Role Similarity</h3>
+    {% for expert in bundle.expert_outputs if expert.expert_name == "race_archetype" %}
+    <pre>{{ expert.metadata.role_similarities | tojson(indent=2) }}</pre>
+    {% endfor %}
+  </div>
+
+  <div class="panel">
+    <h2>Historical Trend</h2>
+    <pre>{{ bundle.metadata.historical_trend | tojson(indent=2) }}</pre>
+  </div>
+
+  <div class="panel">
+    <h2>Track Bias</h2>
+    <pre>{{ bundle.metadata.track_bias | tojson(indent=2) }}</pre>
+  </div>
+
+  <div class="panel">
+    <h2>Calibration Audit</h2>
+    <pre>{{ bundle.calibration_audit | tojson(indent=2) }}</pre>
+    <h3>Calibration Delta Warnings</h3>
+    <ul>
+      {% for row in bundle.final_win_probabilities if row.warnings %}
+      <li class="warning">{{ row.horse_id }}: {{ row.warnings|join(", ") }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="panel">
+    <h2>Slice / Ablation Links</h2>
+    <pre>{{ bundle.metadata.evaluation_artifacts | tojson(indent=2) }}</pre>
+  </div>
+
+  <div class="panel">
+    <h2>Explanation</h2>
+    <pre>{{ bundle.explanation }}</pre>
+  </div>
+</body>
+</html>

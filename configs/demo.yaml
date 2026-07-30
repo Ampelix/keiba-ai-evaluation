@@ -1,0 +1,27 @@
+project_name: keiba-ai-demo
+version: 0.1.0
+paths:
+  data_dir: data/sample/demo
+  artifact_dir: artifacts/keiba_ai
+  report_dir: artifacts/keiba_ai/reports
+  model_dir: artifacts/keiba_ai/models
+  bundle_dir: artifacts/keiba_ai/models/bundles
+simulation:
+  n_simulations: 256
+  random_seed: 42
+audit:
+  calibration_delta_warning_threshold: 0.10
+  role_similarity_min_ess: 1.5
+evaluation:
+  folds:
+    - train_start_year: 2018
+      train_end_year: 2021
+      test_year: 2022
+    - train_start_year: 2018
+      train_end_year: 2022
+      test_year: 2023
+    - train_start_year: 2018
+      train_end_year: 2023
+      test_year: 2024
+use_market_in_integrator: true
+active_bundle_id:
