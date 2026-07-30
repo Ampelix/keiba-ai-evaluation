@@ -129,6 +129,8 @@ artifacts/reproducible_realdata_evaluation_2022_2025/
 段階ごとの主要成果物SHA-256を残します。巨大な派生成果物をGitへ置かなくても、
 同じ入力DBとコードから監査可能な形で再生成できます。
 
+実行目的ごとの入口は [コマンドガイド](docs/command_guide.md) にまとめています。
+
 ## 参考: この環境でのDB起点評価例
 
 2022〜2025年を4-fold walk-forwardで評価したローカル実行例では、24,016レース・
