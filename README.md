@@ -27,12 +27,27 @@ JV-Link 正規化 PostgreSQL から、学習入力・walk-forward 評価・監�
 
 ## 最短デモ（DB不要）
 
-Python 3.11以降を用意して実行します。
+### 1. コードを取得する
+
+```bash
+git clone https://github.com/Ampelix/keiba-ai-evaluation.git
+cd keiba-ai-evaluation
+```
+
+### 2. Python環境を作る
+
+Python 3.11以降を用意して実行します。PostgreSQL adapter も使う場合は
+`postgres` extra を含めて導入します。
 
 ```bash
 python -m venv .venv
 .venv/bin/pip install -U pip
-.venv/bin/pip install -e '.[dev]'
+.venv/bin/pip install -e '.[dev,postgres]'
+```
+
+### 3. 合成データで動作を確認する
+
+```bash
 
 .venv/bin/keiba-ai demo --config-path configs/demo.yaml
 .venv/bin/keiba-ai evaluate-run --config-path configs/demo.yaml
@@ -40,6 +55,15 @@ python -m venv .venv
 
 生成されたJSON / HTMLレポートは、設定の `artifact_dir` 配下に保存されます。
 このデモはソフトウェアの動作確認用であり、実運用の精度証明ではありません。
+
+### 4. 開発用チェック（任意）
+
+```bash
+.venv/bin/ruff check src/keiba_ai tests
+.venv/bin/mypy -p keiba_ai
+.venv/bin/pytest -q
+.venv/bin/python -m build --no-isolation
+```
 
 ## JV-Link正規化DBからの再現評価
 
@@ -52,6 +76,10 @@ jv_race_entries
 v_race_results
 jv_win5_payouts              # official_win5 設定を使う場合
 ```
+
+この公開repoは**評価環境**です。JV-Linkの契約・認証、Windows連携、原データ取得、
+および運用DBの初期投入は利用者の環境・ライセンスに依存するため含めません。DBを
+用意できない場合でも、上記の合成デモで全体のコード経路を確認できます。
 
 接続情報はGit管理しない `.env` に置きます。
 
