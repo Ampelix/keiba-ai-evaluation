@@ -166,6 +166,28 @@ artifacts/reproducible_realdata_evaluation_2022_2025/
 DBスキーマや投入データの準備は公開範囲に含めず、実データ・認証情報・取得元の
 利用条件は利用者が管理してください。
 
+### 入力不足・生成エラーの確認方法
+
+生成開始時に、DB接続と対象日の入力充足率を検査します。確認結果は
+`outputs/reports/weekend_view_input_health_<date>_<date>.md` に保存され、対象レース数、
+出走馬数、馬番・枠番・騎手・距離・オッズ・人気などの取得率を確認できます。
+
+生成後は `outputs/weekend/current_day_generation_manifest_<YYYYMMDD>.json` に最終検証結果を
+保存します。次の状態はエラーとして終了します。
+
+- 必須のCSVまたはHTML成果物が生成されていない
+- 出走表の馬番または枠番が不完全
+- レース分類やモデル別買い目が最終HTMLへ反映されていない
+- WIN5を有効にした場合に、必要な5レースまたはWIN5成果物を作れない
+
+オッズ・人気が未取得の場合は、生成前レポートで `no_market` 品質として警告します。
+この場合もDB由来のビューを生成できることがありますが、市場情報を使う評価・表示の
+完全性は保証されません。既存成果物の確認だけを再実行するには次を使います。
+
+```bash
+.venv/bin/python scripts/run_public_weekend_view.py --date 2026-06-14 --skip-win5 --validate-only
+```
+
 ## 参考: この環境でのDB起点評価例
 
 2022〜2025年を4-fold walk-forwardで評価したローカル実行例では、24,016レース・
